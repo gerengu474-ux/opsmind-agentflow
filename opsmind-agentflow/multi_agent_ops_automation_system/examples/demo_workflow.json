@@ -1,0 +1,53 @@
+{
+  "name": "daily_ops_check",
+  "objective": "Check service health, summarize incidents, request approval, notify operator, and create ticket if needed.",
+  "tasks": [
+    {
+      "id": "health_check",
+      "agent": "monitoring_agent",
+      "description": "Check all service health metrics",
+      "tool": "check_service_health",
+      "input": {
+        "services": ["api", "worker", "database", "cache"],
+        "forced_status": "degraded"
+      }
+    },
+    {
+      "id": "incident_summary",
+      "agent": "analysis_agent",
+      "description": "Analyze health result and summarize possible incidents",
+      "depends_on": ["health_check"],
+      "tool": "summarize_incidents"
+    },
+    {
+      "id": "approval",
+      "agent": "human_approval_agent",
+      "description": "Ask human whether notification and ticket creation should continue",
+      "depends_on": ["incident_summary"],
+      "requires_approval": true,
+      "condition": {
+        "source_task": "incident_summary",
+        "path": "severity",
+        "operator": "not_equals",
+        "value": "normal"
+      }
+    },
+    {
+      "id": "notify",
+      "agent": "notification_agent",
+      "description": "Notify operator with the incident summary",
+      "depends_on": ["approval"],
+      "tool": "send_notification",
+      "input": {
+        "channel": "console"
+      }
+    },
+    {
+      "id": "ticket",
+      "agent": "ticket_agent",
+      "description": "Create incident ticket",
+      "depends_on": ["approval"],
+      "tool": "create_ticket"
+    }
+  ]
+}

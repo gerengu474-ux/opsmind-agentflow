@@ -1,0 +1,43 @@
+{
+  "name": "healthy_ops_check",
+  "objective": "Check service health and skip approval/notification if everything is normal.",
+  "tasks": [
+    {
+      "id": "health_check",
+      "agent": "monitoring_agent",
+      "description": "Check service health metrics",
+      "tool": "check_service_health",
+      "input": {
+        "services": ["api", "worker"],
+        "forced_status": "healthy"
+      }
+    },
+    {
+      "id": "incident_summary",
+      "agent": "analysis_agent",
+      "description": "Summarize incident risk",
+      "depends_on": ["health_check"],
+      "tool": "summarize_incidents"
+    },
+    {
+      "id": "approval",
+      "agent": "human_approval_agent",
+      "description": "Only ask approval if there is an incident",
+      "depends_on": ["incident_summary"],
+      "requires_approval": true,
+      "condition": {
+        "source_task": "incident_summary",
+        "path": "severity",
+        "operator": "not_equals",
+        "value": "normal"
+      }
+    },
+    {
+      "id": "notify",
+      "agent": "notification_agent",
+      "description": "Notify operator only after approval",
+      "depends_on": ["approval"],
+      "tool": "send_notification"
+    }
+  ]
+}
